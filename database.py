@@ -64,8 +64,12 @@ def _seed_admin(app):
         approved=True,
     )
     admin.set_password(password)
-    db.session.add(admin)
-    db.session.commit()
+    try:
+        db.session.add(admin)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        return
     app.logger.info("Bootstrap admin created: %s", email)
 
 
@@ -85,7 +89,10 @@ def _seed_settings(app):
     for key, value in defaults.items():
         if AdminSetting.get(key) is None:
             db.session.add(AdminSetting(key=key, value=value))
-    db.session.commit()
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
 
 
 def utcnow():
