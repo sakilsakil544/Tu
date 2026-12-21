@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}System Health — Admin{% endblock %}
+{% block pagetitle %}System Health{% endblock %}
+{% block content %}
+<div class="stats-grid">
+  <div class="stat-card glass"><div class="stat-ico ico-cyan">◉</div><div class="stat-num">{{ stats.users }}</div><div class="stat-label">Users</div></div>
+  <div class="stat-card glass"><div class="stat-ico ico-purple">▣</div><div class="stat-num">{{ stats.apps }}</div><div class="stat-label">Applications</div></div>
+  <div class="stat-card glass"><div class="stat-ico ico-green">▲</div><div class="stat-num">{{ stats.total_deploys }}</div><div class="stat-label">Total Deployments</div></div>
+</div>
+
+<div class="card glass">
+  <h2 class="card-title">Service Status</h2>
+  <table class="table">
+    <tbody>
+      <tr>
+        <td>Database</td>
+        <td>
+          {% if db_ok %}<span class="badge badge-succeeded">Connected</span>
+          {% else %}<span class="badge badge-failed">Failed</span>{% endif %}
+          <span class="muted">{{ db_msg }}</span>
+        </td>
+      </tr>
+      <tr>
+        <td>Render API Key</td>
+        <td>{% if render_key %}<span class="badge badge-succeeded">Configured</span>
+            {% else %}<span class="badge badge-failed">Missing</span>{% endif %}</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+{% endblock %}

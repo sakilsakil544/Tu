@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Host New Bot — SAKIL BotHoster{% endblock %}
+{% block pagetitle %}Host New Bot{% endblock %}
+{% block content %}
+<section class="card glass glow-border">
+  <div class="term-header" style="margin-bottom:18px;">
+    <div>
+      <h1>Host New Bot</h1>
+      <span class="term-sub">// deploy python code to a live sandbox</span>
+    </div>
+    <div class="quota-line">Quota: <b>{{ apps_used }} / {{ app_limit }}</b> bots used</div>
+  </div>
+  <div class="quota-bar"><span style="width: {{ (apps_used * 100 // app_limit) if app_limit else 0 }}%"></span></div>
+
+  <form method="post" class="form" id="hostForm" enctype="multipart/form-data" novalidate style="margin-top:20px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="mode" id="mode" value="upload">
+
+    <div class="field">
+      <label>Application Name *</label>
+      <input type="text" name="name" id="appName" required minlength="3" maxlength="60"
+             placeholder="My Telegram Bot" data-live>
+      <small class="hint">Lowercase letters, numbers and dashes recommended.</small>
+    </div>
+
+    <div class="field">
+      <label>Assign Owner</label>
+      {% if current_user.is_admin and users %}
+      <select name="owner_id" id="ownerSelect">
+        {% for u in users %}
+        <option value="{{ u.id }}" {% if u.id == current_user.id %}selected{% endif %}>{{ u.username }} ({{ 'ADMIN' if u.is_admin else 'MEMBER' }})</option>
+        {% endfor %}
+      </select>
+      {% else %}
+      <input type="text" value="{{ current_user.username }}" disabled>
+      {% endif %}
+    </div>
+
+    <div class="field">
+      <label>Bot Source Code Type</label>
+      <div class="segmented" id="modeSegmented">
+        <button type="button" class="seg active" data-mode="upload">📤 ZIP UPLOAD</button>
+        <button type="button" class="seg" data-mode="paste">⌨ PASTE CODE</button>
+      </div>
+    </div>
+
+    <!-- ============ ZIP UPLOAD ============ -->
+    <div id="uploadFields">
+      <div class="field">
+        <label>ZIP Project File / .py File *</label>
+        <input type="file" name="file" id="uploadFile" accept=".py,.zip">
+        <small class="hint">
+          Should contain your entrypoint file and optional <code>requirements.txt</code>.
+        </small>
+      </div>
+      <div class="field">
+        <label>Entrypoint File</label>
+        <input type="text" name="entry" id="entryFile" value="bot.py" placeholder="bot.py">
+        <small class="hint">File name of the entry script. Auto-detected: app.py → main.py → server.py → run.py → bot.py.</small>
+      </div>
+      <div class="grid grid-2">
+        <div class="field">
+          <label>Start Command (optional)</label>
+          <input type="text" name="start_command" placeholder="main.py" value="">
+          <small class="hint">Override the auto-detected entry file.</small>
+        </div>
+        <div class="field">
+          <label>Build Command (optional)</label>
+          <input type="text" name="build_command" placeholder="pip install -r requirements.txt">
+        </div>
+      </div>
+      <div class="alert alert-info">
+        Your app runs in an isolated folder + process with its own port.
+        Flask/FastAPI apps that read the <code>PORT</code> env var work best.
+      </div>
+    </div>
+
+    <!-- ============ PASTE CODE ============ -->
+    <div id="pasteFields" hidden>
+      <div class="field">
+        <label>Pasted Python Code *</label>
+        <textarea name="code" id="pasteCode" rows="12" spellcheck="false"
+                  placeholder="import telebot&#10;&#10;bot = telebot.TeleBot('TOKEN')&#10;..."></textarea>
+      </div>
+      <div class="field">
+        <label>Entrypoint File</label>
+        <input type="text" name="entry" id="entryFile2" value="bot.py" placeholder="bot.py">
+      </div>
+      <div class="field">
+        <label>Pasted requirements.txt (Optional)</label>
+        <textarea name="paste_requirements" rows="3" spellcheck="false"
+                  placeholder="python-telegram-bot&#10;requests"></textarea>
+      </div>
+    </div>
+
+    <!-- ============ shared fields ============ -->
+    <div class="field">
+      <label>Environment Variables</label>
+      <textarea name="env_vars" id="envVars" rows="5"
+                placeholder="KEY=VALUE&#10;SECRET_KEY=something-secret&#10;# lines starting with # are ignored"></textarea>
+      <small class="hint">One per line, format KEY=VALUE.</small>
+    </div>
+
+    <div class="field">
+      <label>Description (Optional)</label>
+      <textarea name="description" rows="3" placeholder="What does this bot do?"></textarea>
+    </div>
+
+    <div class="alert alert-info">
+      <span class="blink">▮</span> Auto-restart process if crashed — enabled
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" id="submitHost">🚀 Deploy Bot</button>
+      <a class="btn btn-ghost" href="{{ url_for('main.dashboard') }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/host.js') }}"></script>
+{% endblock %}

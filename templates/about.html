@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}About — SAKIL BotHoster{% endblock %}
+{% block pagetitle %}About{% endblock %}
+{% block content %}
+<section class="card glass center-text">
+  <div class="brand-logo large">S</div>
+  <h1 class="auth-title"><span class="grad-text">SAKIL BotHoster</span></h1>
+  <span class="auth-tag">Hacker-Level Bot Operations Panel</span>
+  <p class="muted">// YOUR CODE, YOUR CLOUD.</p>
+  <p style="margin-top:12px;">SAKIL BotHoster is a professional Python hosting panel that deploys
+     your code into isolated sandboxes with live console logs, web IDE, env vars and
+     dependency management — secured end to end.</p>
+  <div class="actions-row center" style="margin-top:16px;">
+    <a class="btn btn-primary" href="{{ url_for('main.host_app') }}">Host New Bot</a>
+    <a class="btn btn-ghost" href="{{ url_for('main.dashboard') }}">Dashboard</a>
+  </div>
+</section>
+{% endblock %}

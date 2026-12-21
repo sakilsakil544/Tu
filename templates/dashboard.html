@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Applications — SAKIL BotHoster{% endblock %}
+{% block pagetitle %}SAKIL Bot Hoster{% endblock %}
+{% block content %}
+<div class="term-header">
+  <div>
+    <h1>Hacker-Level Bot Operations Panel</h1>
+    <span class="term-sub">operator: {{ current_user.username }} {% if current_user.is_admin %}[ADMIN]{% endif %}</span>
+  </div>
+  <a class="term-bar" href="{{ url_for('auth.logout') }}">[ SHUTDOWN_SESSION ]</a>
+</div>
+
+<div class="stats-grid" id="statsGrid">
+  <div class="stat-card glass" data-stat="total">
+    <div class="stat-ico ico-green">▣</div>
+    <div class="stat-num" id="statTotal">{{ stats.total }}</div>
+    <div class="stat-label">Total Bots</div>
+  </div>
+  <div class="stat-card glass" data-stat="running">
+    <div class="stat-ico ico-green">▶</div>
+    <div class="stat-num" id="statRunning">{{ stats.running }}</div>
+    <div class="stat-label">Running Bots</div>
+  </div>
+  <div class="stat-card glass" data-stat="cpu">
+    <div class="stat-ico ico-cyan">⚙</div>
+    <div class="stat-num" id="statCpu">{{ host_stats.cpu }}</div>
+    <div class="stat-label">Host CPU %</div>
+  </div>
+  <div class="stat-card glass" data-stat="memory">
+    <div class="stat-ico ico-amber">☰</div>
+    <div class="stat-num" id="statMemory">{{ host_stats.memory }}</div>
+    <div class="stat-label">Host Memory %</div>
+  </div>
+</div>
+
+<div class="section-head">
+  <h2 class="section-title">// APPLICATIONS</h2>
+  <a class="btn btn-primary" href="{{ url_for('main.host_app') }}">＋ HOST NEW BOT</a>
+</div>
+
+{% if apps %}
+<div class="app-grid">
+  {% for app in apps %}
+  <article class="app-card card glow-border" id="app-{{ app.id }}">
+    <div class="app-card-top">
+      <div class="app-ident">
+        <div class="app-avatar">{{ app.name[:1]|upper }}</div>
+        <div class="app-meta">
+          <h3 class="app-name">{{ app.name }}</h3>
+          <span class="app-lang">{{ '📤 Python · Uploaded' if app.source == 'upload' else (app.language|upper ~ ' · ' ~ (app.framework or '—')) }}</span>
+        </div>
+      </div>
+      <span class="badge badge-{{ app.status }}">{{ app.status }}</span>
+    </div>
+    {% if app.description %}
+    <p class="app-desc">{{ app.description }}</p>
+    {% endif %}
+    <div class="bot-meta">
+      <div class="row">
+        <span class="k">{{ 'Pasted Script' if app.source != 'github' else 'Git Repo' }}</span>
+        <span class="v">- {{ app.owner.username }}</span>
+      </div>
+      <div class="row"><span class="k">Entrypoint</span><span class="v">{{ app.entry }}</span></div>
+      <div class="row"><span class="k">Auto Restart</span><span class="v green">YES</span></div>
+      <div class="row"><span class="k">Env Vars</span><span class="v">{{ app.env_vars|length }} vars</span></div>
+    </div>
+    <div class="bot-meta">
+      <div class="row"><span class="k">Details</span><span class="v">Name: {{ app.owner.username }}</span></div>
+      <div class="row"><span class="k">Username</span><span class="v">@{{ app.name }}</span></div>
+      <div class="row"><span class="k">Port</span><span class="v">{{ app.local_port or '—' }}</span></div>
+    </div>
+    {% if app.public_url %}
+    <a class="app-url" href="{{ app.public_url }}" target="_blank" rel="noopener">↗ {{ app.public_url }}</a>
+    {% endif %}
+    <div class="actions-row">
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('main.app_detail', app_id=app.id) }}">MANAGE</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('main.app_logs', app_id=app.id) }}">LOGS</a>
+      <form method="post" action="{{ url_for('main.app_redeploy', app_id=app.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-ghost btn-sm" type="submit">REDEPLOY</button>
+      </form>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state card glass">
+  <div class="empty-ico">🤖</div>
+  <h3 class="section-title">// NO BOTS DEPLOYED</h3>
+  <p class="muted">Host your first bot in under a minute.</p>
+  <a class="btn btn-primary" href="{{ url_for('main.host_app') }}">＋ HOST NEW BOT</a>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

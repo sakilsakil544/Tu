@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Logs — {{ app.name }}{% endblock %}
+{% block pagetitle %}Deployment Logs — {{ app.name }}{% endblock %}
+{% block content %}
+<section class="card glass">
+  <div class="actions-row wrap">
+    {% if deployments %}
+    <select id="deploySelect" class="input">
+      {% for d in deployments %}
+      <option value="{{ d.render_deployment_id }}" {% if d.render_deployment_id == active_deployment %}selected{% endif %}>
+        #{{ d.id }} · {{ d.created_at.strftime('%b %d %H:%M') if d.created_at else '—' }} · {{ d.status }}
+      </option>
+      {% endfor %}
+    </select>
+    {% endif %}
+    <button class="btn btn-ghost" id="refreshLogs">⟳ Refresh</button>
+  </div>
+
+  <div class="log-header">
+    <span class="log-step" data-step="Build Started">Build Started</span>
+    <span class="log-step" data-step="Installing Dependencies">Installing Dependencies</span>
+    <span class="log-step" data-step="Build Completed">Build Completed</span>
+    <span class="log-step" data-step="Deployment Started">Deployment Started</span>
+    <span class="log-step" data-step="Deployment Successful">Successful</span>
+  </div>
+
+  {% if error %}
+  <div class="alert alert-error">{{ error }}</div>
+  {% endif %}
+  <pre class="log-view" id="logView">{% if logs %}{{ logs }}{% else %}Waiting for logs from Render...{% endif %}</pre>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/logs.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Activity — Admin{% endblock %}
+{% block pagetitle %}Audit / Activity Logs{% endblock %}
+{% block content %}
+<section class="card glass">
+  {% if logs %}
+  <table class="table">
+    <thead><tr><th>When</th><th>User</th><th>Action</th><th>Detail</th><th>IP</th></tr></thead>
+    <tbody>
+      {% for l in logs %}
+      <tr>
+        <td class="muted">{{ l.created_at.strftime('%b %d %H:%M:%S') if l.created_at else '—' }}</td>
+        <td>{{ l.user_id or 'system' }}</td>
+        <td><b>{{ l.action }}</b></td>
+        <td class="muted">{{ l.detail or '' }}</td>
+        <td class="muted">{{ l.ip_address or '' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="muted">No activity logged yet.</p>{% endif %}
+</section>
+{% endblock %}

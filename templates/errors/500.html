@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}500 — Server Error{% endblock %}
+{% block content %}
+<section class="card glass center-text">
+  <div class="big-err">500</div>
+  <h2>Something went wrong</h2>
+  <p class="muted">An unexpected error occurred. Please try again.</p>
+  <a class="btn btn-primary" href="{{ url_for('main.dashboard') }}">Back to Dashboard</a>
+</section>
+{% endblock %}

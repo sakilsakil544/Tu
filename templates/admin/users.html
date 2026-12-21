@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Users — Admin{% endblock %}
+{% block pagetitle %}User Management{% endblock %}
+{% block content %}
+<section class="card glass">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>User</th><th>Email</th><th>Role</th><th>Status</th>
+        <th>Apps</th><th>Joined</th><th class="th-actions">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td class="cell-user">
+          <div class="chip-avatar sm">{{ u.username[:1]|upper }}</div>
+          <b>{{ u.username }}</b>
+        </td>
+        <td class="muted">{{ u.email }}</td>
+        <td>{{ 'Admin' if u.is_admin else 'User' }}</td>
+        <td><span class="badge badge-{{ u.status }}">{{ u.status }}{{ '' if u.approved else ' (pending)' }}</span></td>
+        <td>{{ u.applications.count() }}</td>
+        <td class="muted">{{ u.created_at.strftime('%b %d, %Y') if u.created_at else '—' }}</td>
+        <td class="td-actions">
+          {% if not u.approved %}
+          <form method="post" action="{{ url_for('admin.user_action', user_id=u.id, action='approve') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-success btn-xs" type="submit">Approve</button>
+          </form>
+          {% endif %}
+          {% if u.status != 'active' %}
+          <form method="post" action="{{ url_for('admin.user_action', user_id=u.id, action='activate') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-ghost btn-xs" type="submit">Activate</button>
+          </form>
+          {% endif %}
+          {% if u.status != 'suspended' and u.id != current_user.id %}
+          <form method="post" action="{{ url_for('admin.user_action', user_id=u.id, action='suspend') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-amber btn-xs" type="submit">Suspend</button>
+          </form>
+          {% endif %}
+          {% if u.id != current_user.id %}
+          <form method="post" action="{{ url_for('admin.user_action', user_id=u.id, action='delete') }}"
+                onsubmit="return confirm('Delete {{ u.username }} and all their applications?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-danger btn-xs" type="submit">Delete</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

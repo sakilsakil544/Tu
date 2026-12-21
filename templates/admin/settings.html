@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Settings — Admin{% endblock %}
+{% block pagetitle %}Hosting Settings{% endblock %}
+{% block content %}
+<section class="card glass">
+  <h2 class="card-title">Platform Settings</h2>
+  <form method="post" class="form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <label class="checkbox">
+      <input type="checkbox" name="registration_enabled"
+             {% if reg_enabled %}checked{% endif %}> Enable Registration
+    </label>
+    <label class="checkbox">
+      <input type="checkbox" name="auto_approve_registration"
+             {% if auto_approve %}checked{% endif %}> Auto Approve Registration
+    </label>
+    <label class="checkbox">
+      <input type="checkbox" name="maintenance_mode"
+             {% if maintenance %}checked{% endif %}> Maintenance Mode
+    </label>
+
+    <div class="grid grid-2">
+      <div class="field">
+        <label>Default Application Limit per User</label>
+        <input type="number" name="default_app_limit" min="1" value="{{ default_app_limit }}">
+      </div>
+      <div class="field">
+        <label>Default Deployment Quota per User</label>
+        <input type="number" name="default_deploy_quota" min="1" value="{{ default_deploy_quota }}">
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Global Announcement</label>
+      <textarea name="global_announcement" rows="3">{{ announcement }}</textarea>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Save Settings</button>
+  </form>
+</section>
+{% endblock %}

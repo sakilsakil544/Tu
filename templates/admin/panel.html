@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel — {{ platform_name }}{% endblock %}
+{% block pagetitle %}SAKIL Admin Panel{% endblock %}
+{% block content %}
+<div class="stats-grid">
+  <div class="stat-card glass"><div class="stat-ico ico-purple">◉</div><div class="stat-num">{{ stats.users }}</div><div class="stat-label">Total Users</div></div>
+  <div class="stat-card glass"><div class="stat-ico ico-green">✓</div><div class="stat-num">{{ stats.active_users }}</div><div class="stat-label">Active Users</div></div>
+  <div class="stat-card glass"><div class="stat-ico ico-amber">⏳</div><div class="stat-num">{{ stats.pending_users }}</div><div class="stat-label">Pending Users</div></div>
+  <div class="stat-card glass"><div class="stat-ico ico-cyan">▣</div><div class="stat-num">{{ stats.apps }}</div><div class="stat-label">Total Applications</div></div>
+  <div class="stat-card glass"><div class="stat-ico ico-green">▶</div><div class="stat-num">{{ stats.running_apps }}</div><div class="stat-label">Running Apps</div></div>
+  <div class="stat-card glass"><div class="stat-ico ico-red">⏸</div><div class="stat-num">{{ stats.stopped_apps }}</div><div class="stat-label">Stopped Apps</div></div>
+</div>
+
+<div class="grid grid-2">
+  <section class="card glass">
+    <h2 class="card-title">Recent Hosting Activity</h2>
+    {% if recent_activity %}
+    <div class="timeline compact">
+      {% for a in recent_activity %}
+      <div class="timeline-item">
+        <span class="timeline-dot dot-info"></span>
+        <div class="timeline-body">
+          <div class="timeline-top"><b>{{ a.action }}</b></div>
+          <div class="timeline-meta">{{ a.detail or '' }} · {{ a.created_at.strftime('%b %d %H:%M') }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}<p class="muted">No activity yet.</p>{% endif %}
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.activity') }}">View all activity</a>
+  </section>
+
+  <section class="card glass">
+    <h2 class="card-title">Recent Applications</h2>
+    {% if recent_apps %}
+    <table class="table">
+      <thead><tr><th>Name</th><th>Owner</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for a in recent_apps %}
+        <tr><td>{{ a.name }}</td><td>{{ a.owner.username }}</td>
+          <td><span class="badge badge-{{ a.status }}">{{ a.status }}</span></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="muted">No applications yet.</p>{% endif %}
+  </section>
+</div>
+
+<div class="actions-row">
+  <a class="btn btn-ghost" href="{{ url_for('admin.users') }}">User Management</a>
+  <a class="btn btn-ghost" href="{{ url_for('admin.settings') }}">Hosting Settings</a>
+  <a class="btn btn-ghost" href="{{ url_for('admin.system') }}">System Health</a>
+</div>
+{% endblock %}

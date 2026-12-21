@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Sign in — SAKIL BotHoster{% endblock %}
+{% block authcontent %}
+<div class="auth-card glow-card">
+  <div class="auth-head">
+    <div class="brand-logo large">S</div>
+    <span class="auth-tag">Hacker-Level Bot Operations Panel</span>
+    <h1 class="auth-title"><span class="grad-text">SAKIL BotHoster</span></h1>
+    <p class="auth-sub">// authorization required</p>
+  </div>
+  <form method="post" class="form" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field">
+      <label>Username</label>
+      <input type="text" name="identifier" required autofocus placeholder="username">
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" name="password" required placeholder="••••••••">
+    </div>
+    <label class="checkbox">
+      <input type="checkbox" name="remember"> Keep session alive
+    </label>
+    <button type="submit" class="btn btn-primary btn-block">Access Panel →</button>
+  </form>
+  <div class="auth-links">
+    <a href="{{ url_for('auth.forgot_password') }}">[ Forgot Password ]</a>
+    <span class="sep">·</span>
+    <a href="{{ url_for('auth.register') }}">[ REQUEST NEW MEMBERSHIP ]</a>
+  </div>
+  <div class="auth-foot">Credits: Made by <b>Sakil</b></div>
+</div>
+{% endblock %}

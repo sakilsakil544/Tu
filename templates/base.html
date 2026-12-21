@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#030504">
+<title>{% block title %}SAKIL BotHoster{% endblock %}</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+{% block head %}{% endblock %}
+</head>
+<body class="{% block bodyclass %}{% endblock %}">
+  <canvas id="particles" aria-hidden="true"></canvas>
+  <div class="aurora aurora-a"></div>
+  <div class="aurora aurora-b"></div>
+  <div class="aurora aurora-c"></div>
+
+  {% if current_user.is_authenticated %}
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-logo">S</div>
+        <div class="brand-text">
+          <span class="brand-name">SAKIL<em>BotHoster</em></span>
+          <span class="brand-sub">Operations Panel</span>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <div class="nav-section">Workspace</div>
+        <a class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}"
+           href="{{ url_for('main.dashboard') }}">
+          <span class="nav-ico">▣</span> Applications
+        </a>
+        <a class="nav-link {% if request.endpoint == 'main.host_app' %}active{% endif %}"
+           href="{{ url_for('main.host_app') }}">
+          <span class="nav-ico">＋</span> Host New Bot
+        </a>
+        <a class="nav-link {% if request.endpoint == 'auth.profile' %}active{% endif %}"
+           href="{{ url_for('auth.profile') }}">
+          <span class="nav-ico">◎</span> Profile
+        </a>
+        {% if current_user.is_admin %}
+        <div class="nav-section">Admin</div>
+        <a class="nav-link {% if request.endpoint and request.endpoint.startswith('admin.') %}active{% endif %}"
+           href="{{ url_for('admin.panel') }}">
+          <span class="nav-ico">⬢</span> Admin Panel
+        </a>
+        {% endif %}
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <div class="chip-avatar">{{ current_user.username[:1]|upper }}</div>
+          <div class="chip-meta">
+            <span class="chip-name">{{ current_user.username }}</span>
+            <span class="chip-role">{{ 'ADMIN' if current_user.is_admin else 'MEMBER' }}</span>
+          </div>
+        </div>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('auth.logout') }}">Sign out</a>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="icon-btn menu-toggle" id="menuToggle" aria-label="Menu">☰</button>
+        <div class="topbar-title">{% block pagetitle %}{% endblock %}</div>
+        <div class="topbar-actions">
+          <span class="status-dot"></span>
+          <span class="status-label">OPERATOR: {{ current_user.username }} {% if current_user.is_admin %}[ADMIN]{% endif %}</span>
+        </div>
+      </header>
+
+      <main class="content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">▸ {{ message }}</div>
+          {% endfor %}
+        {% endwith %}
+        {% if announcement %}
+          <div class="alert alert-info">📢 {{ announcement }}</div>
+        {% endif %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  {% else %}
+    <div class="auth-shell">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">▸ {{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+      {% block authcontent %}{% endblock %}
+    </div>
+  {% endif %}
+
+  <div id="toast" class="toast"></div>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

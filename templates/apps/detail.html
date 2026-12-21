@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}{{ app.name }} — SAKIL BotHoster{% endblock %}
+{% block pagetitle %}{{ app.name }}{% endblock %}
+{% block content %}
+<div class="term-header">
+  <div>
+    <h1>SAKIL Bot Hoster</h1>
+    <span class="term-sub">operator: {{ current_user.username }} {% if current_user.is_admin %}[ADMIN]{% endif %}</span>
+  </div>
+  <a class="term-bar" href="{{ url_for('main.dashboard') }}">[ EXIT WORKSPACE ]</a>
+</div>
+
+<div class="workspace-tabs">
+  <a href="{{ url_for('main.app_detail', app_id=app.id) }}" class="active">CONSOLE</a>
+  <a href="{{ url_for('main.app_logs', app_id=app.id) }}">LOGS</a>
+  <a href="{{ url_for('main.app_detail', app_id=app.id) }}#perf">PERFORMANCE</a>
+  <a href="{{ url_for('main.app_env', app_id=app.id) }}">ENV VARIABLES</a>
+  <a href="{{ url_for('main.app_detail', app_id=app.id) }}#pkg">PACKAGE INSTALLER</a>
+</div>
+
+<section class="card glass glow-border app-hero">
+  <div class="app-hero-top">
+    <div class="app-ident">
+      <div class="app-avatar xl">{{ app.name[:1]|upper }}</div>
+      <div class="app-meta">
+        <h2 class="app-name">{{ app.name }}</h2>
+        <span class="app-lang">{{ '📤 PYTHON · UPLOADED' if app.source == 'upload' else (app.language|upper ~ ' · ' ~ (app.framework or '—')) }}</span>
+      </div>
+    </div>
+    <div class="app-status-pill" id="statusPill">
+      <span class="badge badge-{{ app.status }}" id="statusBadge">{{ app.status }}</span>
+      <span class="badge badge-{{ 'succeeded' if app.build_status == 'succeeded' else ('building' if app.build_status == 'building' else 'failed' if app.build_status == 'failed' else 'not_built') }}"
+            id="buildBadge">build: {{ app.build_status }}</span>
+    </div>
+  </div>
+
+  <div class="bot-meta">
+    <div class="row"><span class="k">{{ 'Pasted Script' if app.source != 'github' else 'Git Repo' }}</span><span class="v">- {{ app.owner.username }}</span></div>
+    <div class="row"><span class="k">Entrypoint</span><span class="v">{{ app.entry }}</span></div>
+    <div class="row"><span class="k">Auto Restart</span><span class="v green">YES</span></div>
+    <div class="row"><span class="k">Env Vars</span><span class="v">{{ app.env_vars|length }} vars</span></div>
+    <div class="row"><span class="k">Name</span><span class="v">{{ app.owner.username }}</span></div>
+    <div class="row"><span class="k">Username</span><span class="v">@{{ app.name }}</span></div>
+    <div class="row"><span class="k">Port</span><span class="v">{{ app.local_port or '—' }}</span></div>
+  </div>
+
+  <div class="app-urls">
+    {% if app.public_url %}
+    <a class="app-url big" href="{{ app.public_url }}" target="_blank" rel="noopener">↗ {{ app.public_url }}</a>
+    {% else %}
+    <span class="muted">No public URL yet.</span>
+    {% endif %}
+    {% if app.source == 'upload' %}
+    <span class="muted">📤 Uploaded Python code · port {{ app.local_port or '—' }}</span>
+    {% else %}
+    <span class="muted">Repo: {{ app.repo_url or '—' }}</span>
+    {% endif %}
+  </div>
+
+  <div class="actions-row wrap">
+    <form method="post" action="{{ url_for('main.app_start', app_id=app.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-success" type="submit">▶ START</button>
+    </form>
+    <form method="post" action="{{ url_for('main.app_stop', app_id=app.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-amber" type="submit">⏸ STOP</button>
+    </form>
+    <form method="post" action="{{ url_for('main.app_restart', app_id=app.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-ghost" type="submit">⟳ RESTART</button>
+    </form>
+    <form method="post" action="{{ url_for('main.app_redeploy', app_id=app.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-primary" type="submit">🚀 REDEPLOY</button>
+    </form>
+  </div>
+
+  <form method="post" action="{{ url_for('main.app_delete', app_id=app.id) }}"
+        class="delete-form" onsubmit="return confirm('Type the app name to confirm deletion.');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="text" name="confirm" placeholder="Type {{ app.name }} to delete">
+    <button class="btn btn-danger" type="submit">🗑 DELETE</button>
+  </form>
+</section>
+
+<div class="grid grid-2">
+  <section class="card glass" id="perf">
+    <h2 class="card-title">Live Bot Metrics</h2>
+    <p class="muted">Real-time status tracked from the running process.</p>
+    <div class="meta-grid" style="margin-top:14px;">
+      <div class="meta-item"><span class="meta-label">STATUS</span><span class="meta-value" id="perfStatus">{{ app.status|upper }}</span></div>
+      <div class="meta-item"><span class="meta-label">BUILD</span><span class="meta-value">{{ app.build_status|upper }}</span></div>
+      <div class="meta-item"><span class="meta-label">PORT</span><span class="meta-value">{{ app.local_port or '—' }}</span></div>
+      <div class="meta-item"><span class="meta-label">LAST DEPLOY</span><span class="meta-value">{{ app.last_deployed_at.strftime('%b %d, %H:%M') if app.last_deployed_at else '—' }}</span></div>
+    </div>
+  </section>
+
+  <section class="card glass" id="pkg">
+    <h2 class="card-title">Python Dependencies</h2>
+    <p class="muted">Manage dependencies inside the virtual environment of this application.</p>
+    {% if app.source == 'upload' %}
+    <p class="hint" style="margin-top:10px;">requirements.txt present: <b>{{ 'YES' if app.requirements_exists else 'NO' }}</b></p>
+    {% else %}
+    <p class="hint" style="margin-top:10px;">Configured via your git repository's requirements.txt / build command.</p>
+    {% endif %}
+    <a class="btn btn-ghost btn-sm" style="margin-top:12px;" href="{{ url_for('main.app_logs', app_id=app.id) }}">View Console Logs</a>
+  </section>
+</div>
+
+<div class="grid grid-2">
+  <section class="card glass">
+    <h2 class="card-title">Deployment History</h2>
+    {% if deployments %}
+    <div class="timeline">
+      {% for d in deployments %}
+      <div class="timeline-item">
+        <span class="timeline-dot dot-{{ d.status }}"></span>
+        <div class="timeline-body">
+          <div class="timeline-top">
+            <b>#{{ d.id }} {{ d.render_deployment_id or '' }}</b>
+            <span class="badge badge-{{ d.status }}">{{ d.status }}</span>
+          </div>
+          <div class="timeline-meta">
+            <span>{{ d.created_at.strftime('%b %d, %H:%M:%S') if d.created_at else '—' }}</span>
+            <span>{{ d.commit_message or 'manual deploy' }}</span>
+          </div>
+          {% if d.error %}<pre class="error-box">{{ d.error[:400] }}{% if d.error|length > 400 %}…{% endif %}</pre>{% endif %}
+          <a class="btn btn-ghost btn-xs" href="{{ url_for('main.app_logs', app_id=app.id, deployment=d.render_deployment_id) }}">View logs</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="muted">No deployments yet.</p>
+    {% endif %}
+  </section>
+
+  <section class="card glass">
+    <h2 class="card-title">Environment Variables</h2>
+    {% if env_vars %}
+    <table class="table">
+      <thead><tr><th>Key</th><th>Value</th></tr></thead>
+      <tbody>
+        {% for v in env_vars %}
+        <tr>
+          <td>{{ v.key }}</td>
+          <td class="truncate">{{ '•' * 10 if v.value|length > 8 else v.value }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted">No environment variables set.</p>
+    {% endif %}
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('main.app_env', app_id=app.id) }}">Manage variables</a>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% endblock %}
