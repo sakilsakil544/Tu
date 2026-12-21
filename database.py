@@ -32,7 +32,14 @@ def init_db(app):
 
     db.init_app(app)
     with app.app_context():
-        db.create_all()
+        try:
+            db.create_all()
+        except Exception as exc:  # concurrent workers may race; tables already exist
+            from sqlalchemy.exc import OperationalError
+            if isinstance(exc, OperationalError) and "already exists" in str(exc):
+                db.session.rollback()
+            else:
+                raise
         _seed_admin(app)
         _seed_settings(app)
     return db
