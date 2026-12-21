@@ -1,0 +1,45 @@
+# ===========================================================================
+# SAKIL BotHoster - Render Blueprint
+# Deploys the web app + a managed Postgres database.
+# ===========================================================================
+services:
+  - type: web
+    name: sakil-bothoster
+    runtime: python
+    plan: free
+    repo: https://github.com/sakilsakil544/Tu
+    branch: main
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 2 --timeout 120 app:app
+    healthCheckPath: /login
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ADMIN_EMAIL
+        value: admin@sakilcloud.com
+      - key: ADMIN_PASSWORD
+        value: Admin@12345
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: BASE_URL
+        fromService:
+          type: web
+          name: sakil-bothoster
+          property: host
+      - key: BASE_HOST
+        fromService:
+          type: web
+          name: sakil-bothoster
+          property: host
+      - key: DATABASE_URL
+        fromDatabase:
+          name: sakil-db
+          property: connectionString
+      - key: PYTHON_VERSION
+        value: 3.12.0
+
+databases:
+  - name: sakil-db
+    plan: free
+    databaseName: sakilcloud
+    user: sakilcloud
