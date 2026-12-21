@@ -74,7 +74,7 @@ def _seed_admin(app):
 
 
 def _seed_settings(app):
-    """Insert default admin settings rows."""
+    """Insert default admin settings rows (idempotent, race-safe)."""
     from models import AdminSetting
 
     defaults = {
@@ -87,12 +87,12 @@ def _seed_settings(app):
         "default_deploy_quota": str(app.config["DEFAULT_DEPLOY_QUOTA"]),
     }
     for key, value in defaults.items():
-        if AdminSetting.get(key) is None:
-            db.session.add(AdminSetting(key=key, value=value))
-    try:
-        db.session.commit()
-    except Exception:
-        db.session.rollback()
+        try:
+            if AdminSetting.get(key) is None:
+                db.session.add(AdminSetting(key=key, value=value))
+                db.session.commit()
+        except Exception:
+            db.session.rollback()
 
 
 def utcnow():
