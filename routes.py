@@ -436,6 +436,59 @@ def app_detail(app_id):
         "apps/detail.html", app=app, deployments=deployments, env_vars=env_vars)
 
 
+# ===========================================================================
+# Public reverse proxy for hosted bots
+# ===========================================================================
+import requests as _requests  # noqa: E402
+
+
+@main_bp.route("/p/<int:app_id>/")
+@main_bp.route("/p/<int:app_id>/<path:path>")
+def app_proxy(app_id, path=""):
+    """Reverse-proxy requests to a hosted (uploaded/pasted) app so it gets a
+    public URL on the internet (works for web apps, webhooks, Telegram Web App
+    side-menu buttons, etc.)."""
+    app = db.session.get(Application, app_id)
+    if app is None or app.source != "upload":
+        return jsonify({"error": "Application not found"}), 404
+
+    hosting.status(app)
+    if app.status != "running" or not app.local_port:
+        return jsonify({"error": "Application is not running",
+                        "app": app.name}), 503
+
+    target = "http://127.0.0.1:%d" % app.local_port
+    url = target + "/" + path
+    if request.query_string:
+        url += "?" + request.query_string.decode("utf-8")
+
+    method = request.method
+    headers = {
+        "User-Agent": request.headers.get("User-Agent", ""),
+        "Accept": request.headers.get("Accept", ""),
+        "Accept-Language": request.headers.get("Accept-Language", ""),
+        "Content-Type": request.headers.get("Content-Type", ""),
+        "X-Forwarded-For": request.headers.get("X-Forwarded-For", ""),
+    }
+    try:
+        resp = _requests.request(
+            method, url, headers=headers,
+            data=request.get_data() if method in ("POST", "PUT", "PATCH",
+                                                  "DELETE") else None,
+            timeout=120, stream=True)
+    except _requests.RequestException as exc:
+        return jsonify({"error": "Proxy error: %s" % exc}), 502
+
+    from flask import Response
+    excluded = {"content-encoding", "transfer-encoding", "connection",
+                "content-length"}
+    pass_headers = {k: v for k, v in resp.headers.items()
+                    if k.lower() not in excluded}
+    return Response(resp.raw.read(),
+                    status=resp.status_code,
+                    headers=pass_headers)
+
+
 @main_bp.route("/apps/<int:app_id>/start", methods=["POST"])
 @login_required
 @user_active_required

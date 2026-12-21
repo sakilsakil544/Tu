@@ -231,7 +231,8 @@ def start(app):
     app.local_port = port
     app.status = "running"
     app.build_status = "succeeded"
-    app.public_url = "http://%s:%d" % (current_app.config["BASE_HOST"], port)
+    base = (current_app.config.get("BASE_URL") or "").rstrip("/")
+    app.public_url = "%s/p/%d/" % (base, app.id)
     return None
 
 
