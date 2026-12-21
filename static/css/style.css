@@ -367,6 +367,15 @@ body::after {
 .hint { font-size: 11px; color: var(--text-dim); }
 .muted { color: var(--text-dim); }
 
+.field-error {
+  display: block; margin-top: 6px; font-size: 11px;
+  color: var(--red, #ff3b5c); font-weight: 600;
+}
+.input-error {
+  border-color: var(--red, #ff3b5c) !important;
+  box-shadow: 0 0 0 3px rgba(255, 59, 92, 0.15) !important;
+}
+
 .input-group { display: flex; gap: 10px; }
 .input-group input { flex: 1; }
 

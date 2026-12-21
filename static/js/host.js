@@ -11,6 +11,8 @@
   var uploadFile = document.getElementById("uploadFile");
   var pasteCode = document.getElementById("pasteCode");
   var submitBtn = document.getElementById("submitHost");
+  var hostForm = document.getElementById("hostForm");
+  var appName = document.getElementById("appName");
 
   // keep both entrypoint fields in sync (only one is submitted)
   var entryA = document.getElementById("entryFile");
@@ -34,9 +36,80 @@
     }
   }
 
+  // --- inline validation -------------------------------------------------
+  function setError(field, msg) {
+    var box = document.getElementById(field.id + "-error");
+    if (!msg) {
+      if (box) box.textContent = "";
+      field.classList.remove("input-error");
+      return;
+    }
+    if (!box) {
+      box = document.createElement("small");
+      box.id = field.id + "-error";
+      box.className = "field-error";
+      var parent = field.closest(".field");
+      if (parent) parent.appendChild(box);
+    }
+    box.textContent = msg;
+    field.classList.add("input-error");
+  }
+
+  function validate() {
+    var ok = true;
+    var name = (appName && appName.value || "").trim();
+    if (!name) {
+      setError(appName, "Application name is required.");
+      ok = false;
+    } else if (name.length < 3) {
+      setError(appName, "Application name must be at least 3 characters.");
+      ok = false;
+    } else if (name.length > 60) {
+      setError(appName, "Application name must be at most 60 characters.");
+      ok = false;
+    } else {
+      setError(appName, "");
+    }
+
+    var mode = (modeInput && modeInput.value) || "upload";
+    if (mode === "upload" && uploadFile && !uploadFile.files.length) {
+      setError(uploadFile, "Please choose a .py or .zip file to upload.");
+      ok = false;
+    } else if (uploadFile) {
+      setError(uploadFile, "");
+    }
+
+    if (mode === "paste" && pasteCode && !pasteCode.value.trim()) {
+      setError(pasteCode, "Please paste your Python source code.");
+      ok = false;
+    } else if (pasteCode) {
+      setError(pasteCode, "");
+    }
+    return ok;
+  }
+
+  if (hostForm) {
+    hostForm.addEventListener("submit", function (e) {
+      if (!validate()) {
+        e.preventDefault();
+        var firstErr = hostForm.querySelector(".input-error");
+        if (firstErr) firstErr.focus();
+      }
+    });
+    [appName, uploadFile, pasteCode].forEach(function (f) {
+      if (!f) return;
+      f.addEventListener("input", function () { setError(f, ""); });
+      f.addEventListener("change", function () { setError(f, ""); });
+    });
+  }
+
   if (modeSegs.length) {
     modeSegs.forEach(function (s) {
-      s.addEventListener("click", function () { setMode(s.dataset.mode); });
+      s.addEventListener("click", function () {
+        setMode(s.dataset.mode);
+        if (s.dataset.mode === "upload" && uploadFile) setError(uploadFile, "");
+        if (s.dataset.mode === "paste" && pasteCode) setError(pasteCode, "");
+      });
     });
     setMode(modeInput ? modeInput.value || "upload" : "upload");
   }

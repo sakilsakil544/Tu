@@ -4,6 +4,8 @@
 # ===========================================================================
 
 import os
+import threading
+import time
 
 from flask import Flask, jsonify, render_template, request
 from flask_migrate import Migrate
@@ -88,7 +90,55 @@ def create_app(config_object=None):
     return app
 
 
+def _supervisor_loop(app):
+    """Watch hosted (uploaded/pasted) apps and restart any that died.
+    Runs in a background thread; uses a file lock so only one gunicorn
+    worker acts at a time (cross-process safe)."""
+    import fcntl
+
+    from database import db
+    from hosting import start, status
+    from models import Application
+
+    lock_path = os.path.join(app.instance_path, "supervisor.lock")
+    os.makedirs(os.path.dirname(lock_path), exist_ok=True)
+
+    while True:
+        time.sleep(10)
+        try:
+            lock = open(lock_path, "w")
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except (OSError, BlockingIOError):
+            continue  # another worker already supervising
+        try:
+            with app.app_context():
+                apps = Application.query.filter_by(source="upload").all()
+                for a in apps:
+                    if a.status == "running" and status(a) != "running":
+                        err = start(a)
+                        if err:
+                            app.logger.warning(
+                                "Supervisor restart failed for %s: %s", a.name, err)
+                db.session.commit()
+        except Exception as exc:
+            app.logger.warning("Supervisor pass failed: %s", exc)
+        finally:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_UN)
+                lock.close()
+            except Exception:
+                pass
+
+
+def _start_supervisor(app):
+    if app.config.get("TESTING") or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
+        return
+    t = threading.Thread(target=_supervisor_loop, args=(app,), daemon=True)
+    t.start()
+
+
 app = create_app()
+_start_supervisor(app)
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
