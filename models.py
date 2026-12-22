@@ -142,6 +142,9 @@ class Application(db.Model):
     env_vars = db.relationship(
         "EnvironmentVariable", back_populates="application",
         cascade="all, delete-orphan")
+    app_files = db.relationship(
+        "AppFile", back_populates="application",
+        cascade="all, delete-orphan")
 
     @property
     def is_running(self):
@@ -176,7 +179,6 @@ class Deployment(db.Model):
 
 class EnvironmentVariable(db.Model):
     __tablename__ = "environment_variables"
-
     id = db.Column(db.Integer, primary_key=True)
     application_id = db.Column(
         db.Integer, db.ForeignKey("applications.id"), nullable=False)
@@ -192,6 +194,28 @@ class EnvironmentVariable(db.Model):
 
     def __repr__(self):
         return "<EnvVar %s>" % self.key
+
+
+class AppFile(db.Model):
+    """Persists an uploaded/pasted bot's files in the database so they
+    survive container restarts / free-tier sleeps (ephemeral disk)."""
+    __tablename__ = "app_files"
+
+    id = db.Column(db.Integer, primary_key=True)
+    application_id = db.Column(
+        db.Integer, db.ForeignKey("applications.id"), nullable=False, index=True)
+    path = db.Column(db.String(500), nullable=False)
+    content = db.Column(db.LargeBinary, nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
+
+    application = db.relationship("Application", back_populates="app_files")
+
+    __table_args__ = (
+        db.UniqueConstraint("application_id", "path", name="uq_appfile_path"),
+    )
+
+    def __repr__(self):
+        return "<AppFile %s:%s>" % (self.application_id, self.path)
 
 
 class AdminSetting(db.Model):

@@ -17,6 +17,8 @@ from pathlib import Path
 
 from flask import current_app
 
+from database import db
+
 ALLOWED_EXT = {".py", ".zip", ".txt", ".md", ".json", ".html", ".css", ".js",
                ".toml", ".cfg", ".ini", ".env", ".sh", ".sql"}
 
@@ -59,6 +61,7 @@ def save_pasted_code(code, entry, requirements, app_id):
     if requirements and requirements.strip():
         (root / "requirements.txt").write_text(
             requirements.strip() + "\n", encoding="utf-8")
+    store_app_files_to_db(app_id, root)
     return None
 
 
@@ -75,6 +78,7 @@ def extract_upload(upload, app_id):
         if not fname.endswith(".py"):
             return "Only .zip archives or single .py files are supported."
         upload.save(str(root / "app.py"))
+        store_app_files_to_db(app_id, root)
         return None
 
     zip_path = root / "upload.zip"
@@ -94,6 +98,7 @@ def extract_upload(upload, app_id):
             zip_path.unlink()
         except OSError:
             pass
+    store_app_files_to_db(app_id, root)
     return None
 
 
@@ -124,6 +129,71 @@ def has_requirements(app):
 
 def venv_python(app):
     return app_dir(app.id) / ".venv" / "bin" / "python"
+
+
+# ---------------------------------------------------------------------------
+# Database-backed file persistence
+# The uploads directory lives on the ephemeral container disk, so it is
+# wiped whenever the service redeploys or a free-tier instance sleeps. To
+# keep bots alive we mirror every file into Postgres (AppFile) and
+# re-materialise it back to disk whenever the process starts.
+# ---------------------------------------------------------------------------
+_SKIP_PARTS = {".venv", "__pycache__", ".git", ".pytest_cache", "node_modules"}
+_SKIP_FILES = {"upload.zip", "app.log"}
+_MAX_FILE_BYTES = 3 * 1024 * 1024
+
+
+def store_app_files_to_db(app_id, root):
+    """Snapshot all files under root into the app_files table."""
+    from models import AppFile
+
+    root = Path(root)
+    if not root.exists():
+        return
+    AppFile.query.filter_by(application_id=app_id).delete()
+    total = 0
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in _SKIP_PARTS]
+        for fn in filenames:
+            if fn in _SKIP_FILES:
+                continue
+            full = Path(dirpath) / fn
+            rel = full.relative_to(root).as_posix()
+            try:
+                if full.stat().st_size > _MAX_FILE_BYTES:
+                    continue
+                data = full.read_bytes()
+            except OSError:
+                continue
+            total += len(data)
+            if total > 25 * 1024 * 1024:
+                break
+            db.session.add(AppFile(application_id=app_id, path=rel, content=data))
+    db.session.commit()
+
+
+def sync_app_files_to_disk(app):
+    """Ensure the app's code exists on disk: write files from DB, or backfill
+    the DB from whatever is already on disk. Returns True if files exist."""
+    from models import AppFile
+
+    root = app_dir(app.id)
+    files = AppFile.query.filter_by(application_id=app.id).all()
+    if files:
+        root.mkdir(parents=True, exist_ok=True)
+        for f in files:
+            dest = root / f.path
+            try:
+                if not dest.exists() or dest.read_bytes() != (f.content or b""):
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    dest.write_bytes(f.content or b"")
+            except OSError:
+                continue
+        return True
+    if root.exists():
+        store_app_files_to_db(app.id, root)
+        return True
+    return False
 
 
 # ---------------------------------------------------------------------------
@@ -174,11 +244,15 @@ def install_dependencies(app):
 def start(app):
     """Start the uploaded app in its own process on a free port."""
     root = app_dir(app.id)
+    sync_app_files_to_disk(app)
     entry = find_entry(app)
     if entry is None:
         return "No entry point found (looked for %s)." % ", ".join(ENTRY_FILES)
 
     stop(app)
+
+    if has_requirements(app) and not venv_python(app).exists():
+        install_dependencies(app)
 
     port = _free_port()
     python = str(venv_python(app)) if venv_python(app).exists() else sys.executable

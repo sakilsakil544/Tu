@@ -103,8 +103,23 @@ def _supervisor_loop(app):
     lock_path = os.path.join(app.instance_path, "supervisor.lock")
     os.makedirs(os.path.dirname(lock_path), exist_ok=True)
 
+    import requests as _rq
+    last_ping = 0.0
+
     while True:
         time.sleep(10)
+        # Self keep-alive so a free-tier instance (which sleeps after ~15 min
+        # of inactivity) stays awake: hit our own public URL periodically.
+        now = time.time()
+        if now - last_ping > 240:
+            last_ping = now
+            base = (app.config.get("BASE_URL") or "").rstrip("/")
+            if base:
+                try:
+                    _rq.get(base, timeout=4,
+                            headers={"User-Agent": "sakil-keepalive/1.0"})
+                except Exception:
+                    pass
         try:
             lock = open(lock_path, "w")
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

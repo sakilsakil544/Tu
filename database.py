@@ -26,8 +26,8 @@ def normalize_database_url(url: str) -> str:
 
 def init_db(app):
     from models import (  # noqa: F401  (import so models register with db)
-        ActivityLog, AdminSetting, Application, Deployment, EnvironmentVariable,
-        GitHubConnection, User,
+        ActivityLog, AdminSetting, AppFile, Application, Deployment,
+        EnvironmentVariable, GitHubConnection, User,
     )
 
     db.init_app(app)
